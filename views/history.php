@@ -7,6 +7,7 @@
 <title>History &middot; ResuMatch</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/css/skeleton-animation.css">
 </head>
 <body class="min-h-screen flex flex-col bg-[radial-gradient(circle_at_15%_-10%,#cfe0fb_0%,transparent_45%),radial-gradient(circle_at_100%_0%,#e3edfd_0%,transparent_50%),linear-gradient(160deg,#dbeafe_0%,#eaf3fd_45%,#f3f8fe_100%)] bg-fixed">
 
@@ -58,8 +59,28 @@
     </div>
   </section>
 
-  <!-- History list -->
-  <section id="historyList" class="space-y-4 pb-10 lg:pb-16"> </section>
+  <!-- Skeleton loading state — shown while history is being fetched.
+       history-page.js should keep this visible until data arrives, then
+       add "is-leaving" to it, and after its transition ends (~200ms)
+       hide it and reveal #historyList with the real "history-card" items. -->
+  <section id="historySkeleton" class="space-y-4 pb-10 lg:pb-16" aria-hidden="true">
+    <?php for ($i = 0; $i < 6; $i++): ?>
+    <div class="skeleton-card bg-white border border-gray-200 rounded-2xl p-5 flex items-center gap-4">
+      <div class="skeleton-shimmer w-12 h-12 rounded-full shrink-0"></div>
+      <div class="flex-1 min-w-0 space-y-2">
+        <div class="skeleton-shimmer h-4 rounded-full w-2/5"></div>
+        <div class="skeleton-shimmer h-3 rounded-full w-1/4"></div>
+      </div>
+      <div class="skeleton-shimmer h-8 w-16 rounded-full shrink-0"></div>
+      <div class="skeleton-shimmer h-8 w-8 rounded-full shrink-0"></div>
+    </div>
+    <?php endfor; ?>
+  </section>
+
+  <!-- History list — populated by history-page.js once data has loaded.
+       Hidden until then; each card it renders should get class "history-card"
+       so it plays the cascade-in entrance defined in animations.css. -->
+  <section id="historyList" class="hidden space-y-4 pb-10 lg:pb-16"> </section>
 
   <!-- Empty state (hidden by default, shown via JS when search yields no results) -->
   <section id="historyEmptyState" class="hidden text-center py-16 lg:py-24">

@@ -236,6 +236,7 @@ $formattingIssues = $live['formattingIssues'];
 <title>ResuMatch Results — <?= htmlspecialchars($jobTitle) ?></title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="/css/animations.css">
+<link rel="stylesheet" href="/css/skeleton-animation.css">
 <link rel="stylesheet" href="/css/results-reveal.css">
 </head>
 <body class="min-h-screen bg-[radial-gradient(circle_at_15%_-10%,#cfe0fb_0%,transparent_45%),radial-gradient(circle_at_100%_0%,#e3edfd_0%,transparent_50%),linear-gradient(160deg,#dbeafe_0%,#eaf3fd_45%,#f3f8fe_100%)] bg-fixed">
@@ -248,48 +249,73 @@ $formattingIssues = $live['formattingIssues'];
 
     <!-- ================= SCORE + BREAKDOWN ================= -->
     <div class="grid grid-cols-1 lg:grid-cols-[calc(65%-1rem)_35%] gap-4 mb-6">
-        <div data-reveal="score-card">
-            <?php include 'partials/results-score-card.php'; ?>
+        <div data-reveal-wrap>
+            <div data-reveal-skeleton aria-hidden="true"></div>
+            <div data-reveal="score-card">
+                <?php include 'partials/results-score-card.php'; ?>
+            </div>
         </div>
-        <div data-reveal-group="breakdown">
-            <?php include 'partials/results-breakdown.php'; ?>
+        <div data-reveal-wrap>
+            <div data-reveal-skeleton aria-hidden="true"></div>
+            <div data-reveal-group="breakdown">
+                <?php include 'partials/results-breakdown.php'; ?>
+            </div>
         </div>
     </div>
 
     <!-- ================= STRENGTHS + GAPS ================= -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-        <div class="h-full" data-reveal-group="insight-list">
-            <?php
-            $listVariant = 'strengths';
-            $listHeading = 'Strengths';
-            $listItems   = $strengths;
-            include 'partials/insight-list.php';
-            ?>
+        <div class="h-full" data-reveal-wrap>
+            <?php if (!empty($strengths)): ?>
+                <div data-reveal-skeleton aria-hidden="true"></div>
+            <?php endif; ?>
+            <div class="h-full" data-reveal-group="insight-list">
+                <?php
+                $listVariant = 'strengths';
+                $listHeading = 'Strengths';
+                $listItems   = $strengths;
+                include 'partials/insight-list.php';
+                ?>
+            </div>
         </div>
 
-        <div class="h-full" data-reveal-group="insight-list">
-            <?php
-            $listVariant = 'gaps';
-            $listHeading = 'Gaps to Address';
-            $listItems   = $gaps;
-            include 'partials/insight-list.php';
-            ?>
+        <div class="h-full" data-reveal-wrap>
+            <?php if (!empty($gaps)): ?>
+                <div data-reveal-skeleton aria-hidden="true"></div>
+            <?php endif; ?>
+            <div class="h-full" data-reveal-group="insight-list">
+                <?php
+                $listVariant = 'gaps';
+                $listHeading = 'Gaps to Address';
+                $listItems   = $gaps;
+                include 'partials/insight-list.php';
+                ?>
+            </div>
         </div>
     </div>
 
     <!-- ================= SKILLS BREAKDOWN ================= -->
-    <div data-reveal-group="skill-chips">
-        <?php include 'partials/results-skills-breakdown.php'; ?>
+    <div data-reveal-wrap>
+        <div data-reveal-skeleton aria-hidden="true"></div>
+        <div data-reveal-group="skill-chips">
+            <?php include 'partials/results-skills-breakdown.php'; ?>
+        </div>
     </div>
 
     <!-- ================= EXPERIENCE & EDUCATION ================= -->
-    <div data-reveal-group="exp-edu">
-        <?php include 'partials/results-experience-education.php'; ?>
+    <div data-reveal-wrap>
+        <div data-reveal-skeleton aria-hidden="true"></div>
+        <div data-reveal-group="exp-edu">
+            <?php include 'partials/results-experience-education.php'; ?>
+        </div>
     </div>
 
     <!-- ================= ACTIONABLE RECOMMENDATIONS ================= -->
-    <div data-reveal-group="recommendations">
-        <?php include 'partials/results-recommendations.php'; ?>
+    <div data-reveal-wrap>
+        <div data-reveal-skeleton aria-hidden="true"></div>
+        <div data-reveal-group="recommendations">
+            <?php include 'partials/results-recommendations.php'; ?>
+        </div>
     </div>
 
     <!-- ================= JOB DESCRIPTION (floating button + panel) ================= -->

@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Match AI — skeleton loading animations
+   Used on the History page: shimmering placeholder cards while data
+   loads, then a staggered cascade-in once real cards are rendered.
+
+   Depends on the --ease-out, --ease-soft, --dur-fast, --dur-med and
+   the "rise-in" keyframe defined in /css/animations.css — load that
+   file before this one.
+   ========================================================================== */
+
+/* Shimmer sweep used by skeleton placeholder bars/blocks */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #e5e7eb;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 100%
+  );
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  100% { transform: translateX(100%); }
+}
+
+/* Skeleton wrapper + staggered card fade-in while shimmering */
+#historySkeleton {
+  animation: rise-in var(--dur-fast) var(--ease-out) both;
+}
+
+#historySkeleton .skeleton-card {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: rise-in var(--dur-med) var(--ease-out) forwards;
+}
+
+#historySkeleton .skeleton-card:nth-child(1) { animation-delay: 0.02s; }
+#historySkeleton .skeleton-card:nth-child(2) { animation-delay: 0.08s; }
+#historySkeleton .skeleton-card:nth-child(3) { animation-delay: 0.14s; }
+#historySkeleton .skeleton-card:nth-child(4) { animation-delay: 0.20s; }
+#historySkeleton .skeleton-card:nth-child(5) { animation-delay: 0.26s; }
+#historySkeleton .skeleton-card:nth-child(6) { animation-delay: 0.32s; }
+
+/* toggle this class from history-page.js right before swapping the
+   skeleton out for real content, so it eases away instead of popping off */
+#historySkeleton.is-leaving {
+  animation: skeleton-out var(--dur-fast) var(--ease-soft) forwards;
+}
+
+@keyframes skeleton-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Real history cards cascade in once data has loaded.
+   Apply class "history-card" to each rendered card in #historyList. */
+#historyList .history-card {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: rise-in var(--dur-med) var(--ease-out) forwards;
+}
+
+#historyList .history-card:nth-child(1) { animation-delay: 0.02s; }
+#historyList .history-card:nth-child(2) { animation-delay: 0.08s; }
+#historyList .history-card:nth-child(3) { animation-delay: 0.14s; }
+#historyList .history-card:nth-child(4) { animation-delay: 0.20s; }
+#historyList .history-card:nth-child(5) { animation-delay: 0.26s; }
+#historyList .history-card:nth-child(6) { animation-delay: 0.32s; }
+#historyList .history-card:nth-child(n+7) { animation-delay: 0.36s; }
+
+/* hover lift, matching the feature-card treatment elsewhere on the site */
+#historyList .history-card {
+  transition: transform var(--dur-fast) var(--ease-soft),
+              box-shadow var(--dur-fast) var(--ease-soft);
+}
+
+#historyList .history-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px -20px rgba(17, 24, 39, 0.2);
+}
+
+/* card removal, e.g. after a confirmed delete */
+#historyList .history-card.is-removing {
+  animation: card-remove 0.3s var(--ease-soft) forwards;
+}
+
+@keyframes card-remove {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+    margin-top: 0;
+    margin-bottom: 0;
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after {
+    animation: none;
+  }
+  #historySkeleton,
+  #historySkeleton .skeleton-card,
+  #historyList .history-card {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ================= SKELETON LOADING STATE ================= */
+[data-reveal-wrap] {
+  position: relative;
+}
+
+[data-reveal-skeleton] {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border-radius: 1rem;
+  background: linear-gradient(100deg, #eceff3 30%, #f6f7f9 45%, #eceff3 60%);
+  background-size: 250% 100%;
+  animation: results-skeleton-sweep 1.4s ease-in-out infinite;
+  opacity: 1;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+/* Skeleton is now a SIBLING of the [data-reveal]/[data-reveal-group]
+   element, not its child — so its own opacity is never capped by the
+   parent's fade-in. :has() watches for .is-visible landing on the
+   sibling and hides the skeleton in response. */
+[data-reveal-skeleton].is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@keyframes results-skeleton-sweep {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal-skeleton] { animation: none; }
+}

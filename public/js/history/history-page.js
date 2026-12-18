@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
   const searchInput = document.getElementById('historySearchInput');
+  const skeleton     = document.getElementById('historySkeleton');
   const list         = document.getElementById('historyList');
   const emptyState   = document.getElementById('historyEmptyState');
   const countLabel   = document.querySelector('h1 span'); // "N checks"
@@ -23,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentSort = 'recent';
   let historyData = []; // raw rows from the API
   let pendingDeleteId = null; // id awaiting confirmation in the modal
+  let hasLoadedOnce = false; // true once the skeleton has been swapped out at least once
 
   // --- Sort dropdown toggle ---
   sortBtn.addEventListener('click', (e) => {
@@ -88,10 +90,10 @@ document.addEventListener('DOMContentLoaded', () => {
       closeDeleteModal();
 
       if (card) {
-        card.style.transition = 'opacity 200ms ease, transform 200ms ease';
-        card.style.opacity = '0';
-        card.style.transform = 'scale(0.98)';
-        setTimeout(() => render(), 200);
+        // use the shared removal animation defined in animations.css
+        // instead of one-off inline styles
+        card.classList.add('is-removing');
+        card.addEventListener('animationend', () => render(), { once: true });
       } else {
         render();
       }
@@ -133,8 +135,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Swaps the skeleton out for #historyList (or the empty state) the
+  // first time data resolves — success or failure. Subsequent renders
+  // (search/sort/delete) skip this since the skeleton is already gone.
+  function revealContent() {
+    if (hasLoadedOnce) return;
+    hasLoadedOnce = true;
+
+    skeleton.classList.add('is-leaving');
+    setTimeout(() => {
+      skeleton.classList.add('hidden');
+      skeleton.classList.remove('is-leaving');
+      list.classList.remove('hidden');
+    }, 200); // matches --dur-fast in animations.css
+  }
+
   function showError(message) {
     list.innerHTML = '';
+    revealContent();
     emptyState.classList.remove('hidden');
     emptyState.querySelector('p').textContent = message;
   }
@@ -186,7 +204,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const score = row.matchScore !== null ? `${row.matchScore}%` : '—';
 
     return `
-      <div class="history-item group relative border border-gray-300 bg-white rounded-2xl shadow-[0_2px_8px_rgba(30,64,175,0.06),0_12px_32px_rgba(30,64,175,0.10)] hover:shadow-[0_4px_12px_rgba(30,64,175,0.10),0_16px_36px_rgba(30,64,175,0.14)] transition-shadow duration-300 p-5 sm:p-6 flex items-center gap-4 sm:gap-5" data-id="${row.id}">
+      <div class="history-item history-card group relative border border-gray-300 bg-white rounded-2xl shadow-[0_2px_8px_rgba(30,64,175,0.06),0_12px_32px_rgba(30,64,175,0.10)] hover:shadow-[0_4px_12px_rgba(30,64,175,0.10),0_16px_36px_rgba(30,64,175,0.14)] transition-shadow duration-300 p-5 sm:p-6 flex items-center gap-4 sm:gap-5" data-id="${row.id}">
         <a href="/results/${row.id}" class="absolute inset-0 rounded-2xl" aria-label="View ${escapeHTML(title)} results"></a>
 
         <div class="shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-gray-200 flex items-center justify-center font-bold text-gray-900 text-sm sm:text-base pointer-events-none">
@@ -249,6 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     list.innerHTML = rows.map(cardHTML).join('');
+    revealContent(); // no-op after the first successful render
 
     list.querySelectorAll('.delete-history-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {

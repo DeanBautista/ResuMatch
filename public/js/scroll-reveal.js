@@ -7,12 +7,40 @@
  * it scrolls into the viewport — then we stop observing it, so it plays
  * once per page load, same spirit as home.php's one-shot entrance.
  *
+ * Each [data-reveal] / [data-reveal-group] target lives inside a
+ * [data-reveal-wrap] alongside a sibling [data-reveal-skeleton] overlay
+ * (see css/skeleton-animation.css). The skeleton is hidden via JS (an
+ * .is-hidden class), not a pure-CSS :has() rule, so it fades out at the
+ * exact same moment .is-visible is added, on every code path below.
+ *
  * Include this on results.php only, after results-reveal.css and after
  * the DOM it targets (or defer it — see script tag notes at bottom).
  */
 
 (function () {
   "use strict";
+
+  // Elements already in the viewport at page load intersect almost
+  // instantly, which would make the skeleton flash away in a single
+  // frame. This floors how long any element sits in its skeleton/
+  // pre-reveal state before .is-visible is added.
+  var MIN_SKELETON_MS = 0;
+  var pageLoadTime = performance.now();
+
+  function hideSkeletonFor(el) {
+    let wrap = el.closest("[data-reveal-wrap]");
+    if (!wrap) return;
+    let skeleton = wrap.querySelector("[data-reveal-skeleton]");
+    if (skeleton) {
+      skeleton.classList.add("is-hidden");
+    }
+  }
+
+  function hideAllSkeletonsImmediately() {
+    document.querySelectorAll("[data-reveal-skeleton]").forEach(function (sk) {
+      sk.classList.add("is-hidden");
+    });
+  }
 
   // No IntersectionObserver support (very old browser) — just show
   // everything immediately rather than leaving content invisible.
@@ -22,6 +50,7 @@
       .forEach(function (el) {
         el.classList.add("is-visible");
       });
+    hideAllSkeletonsImmediately();
     restoreRingFillsImmediately();
     restoreScoreNumbersImmediately();
     return;
@@ -180,46 +209,62 @@
     requestAnimationFrame(step);
   }
 
+  function revealNow(el, observer) {
+    el.classList.add("is-visible");
+    hideSkeletonFor(el);
+
+    // Restore bar-fill widths now that .is-visible triggers the CSS
+    // transition. Ring fills are animated via JS (animateRingFill) so
+    // they can share the same two-segment curve as the score number.
+    if (el.dataset.revealTarget) {
+      if (el.getAttribute("data-reveal") === "bar-fill") {
+        requestAnimationFrame(function () {
+          el.style.width = el.dataset.revealTarget;
+        });
+      } else if (el.getAttribute("data-reveal") === "ring-fill") {
+        animateRingFill(el);
+      }
+    } else {
+      el.querySelectorAll('[data-reveal="bar-fill"]').forEach(function (bar) {
+        if (bar.dataset.revealTarget) {
+          requestAnimationFrame(function () {
+            bar.style.width = bar.dataset.revealTarget;
+          });
+        }
+      });
+      el.querySelectorAll('[data-reveal="ring-fill"]').forEach(function (ring) {
+        if (ring.dataset.revealTarget) {
+          animateRingFill(ring);
+        }
+      });
+    }
+
+    // Count up any score numbers nested in (or equal to) the revealed element.
+    if (el.matches('[data-reveal="score-number"]')) {
+      animateScoreNumber(el);
+    } else {
+      el.querySelectorAll('[data-reveal="score-number"]').forEach(animateScoreNumber);
+    }
+
+    observer.unobserve(el);
+  }
+
   function onIntersect(entries, observer) {
     entries.forEach(function (entry) {
       if (!entry.isIntersecting) return;
       let el = entry.target;
-      el.classList.add("is-visible");
 
-      // Restore bar-fill widths now that .is-visible triggers the CSS
-      // transition. Ring fills are animated via JS (animateRingFill) so
-      // they can share the same two-segment curve as the score number.
-      if (el.dataset.revealTarget) {
-        if (el.getAttribute("data-reveal") === "bar-fill") {
-          requestAnimationFrame(function () {
-            el.style.width = el.dataset.revealTarget;
-          });
-        } else if (el.getAttribute("data-reveal") === "ring-fill") {
-          animateRingFill(el);
-        }
+      // Elements already in the viewport at page load intersect almost
+      // instantly — force a minimum time on screen so the skeleton is
+      // actually visible instead of flashing away in one frame.
+      let remaining = MIN_SKELETON_MS - (performance.now() - pageLoadTime);
+      if (remaining > 0) {
+        setTimeout(function () {
+          revealNow(el, observer);
+        }, remaining);
       } else {
-        el.querySelectorAll('[data-reveal="bar-fill"]').forEach(function (bar) {
-          if (bar.dataset.revealTarget) {
-            requestAnimationFrame(function () {
-              bar.style.width = bar.dataset.revealTarget;
-            });
-          }
-        });
-        el.querySelectorAll('[data-reveal="ring-fill"]').forEach(function (ring) {
-          if (ring.dataset.revealTarget) {
-            animateRingFill(ring);
-          }
-        });
+        revealNow(el, observer);
       }
-
-      // Count up any score numbers nested in (or equal to) the revealed element.
-      if (el.matches('[data-reveal="score-number"]')) {
-        animateScoreNumber(el);
-      } else {
-        el.querySelectorAll('[data-reveal="score-number"]').forEach(animateScoreNumber);
-      }
-
-      observer.unobserve(el);
     });
   }
 
@@ -243,6 +288,7 @@
           }
         }
       });
+    hideAllSkeletonsImmediately();
     restoreRingFillsImmediately();
     restoreScoreNumbersImmediately();
     return;
